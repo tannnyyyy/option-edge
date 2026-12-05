@@ -155,10 +155,10 @@ def build_html() -> str:
     # Build Cross-Index rows directly from results/cross_index_summary.csv
     cross_rows = []
     for _, r in d["cross"].iterrows():
-        hl = " class='hl-row'" if any(k in str(r["metric"]) for k in ["Trend Fusion Accuracy", "Trend Fusion ROC-AUC", "Total Return", "Sharpe", "Max Drawdown", "Model Size", "CPU Speedup"]) else ""
+        hl = " class='hl-row'" if any(k in str(r["Metric"]) for k in ["Trend Fusion Accuracy", "Trend Fusion ROC-AUC", "Total Return", "Sharpe", "Max Drawdown", "Model Size", "CPU Speedup"]) else ""
         cross_rows.append(
-            f"<tr{hl}><td>{_esc(r['category'])}</td><td>{_esc(r['metric'])}</td>"
-            f"<td class='num'>{_esc(r['nifty50'])}</td><td class='num'>{_esc(r['banknifty'])}</td></tr>"
+            f"<tr{hl}><td>{_esc(r['Category'])}</td><td>{_esc(r['Metric'])}</td>"
+            f"<td class='num'>{_esc(r['NIFTY 50'])}</td><td class='num'>{_esc(r['BANKNIFTY'])}</td></tr>"
         )
     cross_html = "\n".join(cross_rows)
 
@@ -189,25 +189,28 @@ def build_html() -> str:
 
     # Build Backtest Summary rows from results/backtest_summary.csv (v4 + key baselines)
     keep_strats = [
-        "real_nse_option_spread_volscaled_v4",
-        "real_nse_option_spread_v4",
-        "option_edge_trend_shield_v4",
-        "option_edge_long_short_v4",
-        "nifty_buy_and_hold",
-        "option_edge_late_fusion_v4",
-        "prev_direction_baseline",
+        ("real_nse_option_spread_volscaled_v4", 15),
+        ("real_nse_option_spread_v4", 15),
+        ("option_edge_trend_shield_v4", 5),
+        ("option_edge_long_short_v4", 5),
+        ("nifty_buy_and_hold", 5),
+        ("option_edge_late_fusion_v4", 5),
+        ("prev_direction_baseline", 5),
     ]
     bt_df = d["bt_sum"].copy()
-    bt_df = bt_df[bt_df["strategy"].isin(keep_strats)].copy()
-    bt_df["_ord"] = bt_df["strategy"].apply(lambda s: keep_strats.index(s))
-    bt_df = bt_df.sort_values("_ord")
     bt_rows = []
-    for _, r in bt_df.iterrows():
-        hl = " class='hl-row'" if r["strategy"] == "real_nse_option_spread_volscaled_v4" else ""
-        cost_col = f"{int(round(r['cost_bps_per_side']))} bps" if "cost_bps_per_side" in r else "—"
+    for s_name, c_bps in keep_strats:
+        sub = bt_df[(bt_df["strategy"] == s_name) & (bt_df["cost_bps"].round().astype(int) == c_bps)]
+        if sub.empty:
+            sub = bt_df[bt_df["strategy"] == s_name]
+        if sub.empty:
+            continue
+        r = sub.iloc[0]
+        hl = " class='hl-row'" if s_name == "real_nse_option_spread_volscaled_v4" else ""
+        cost_col = f"{int(round(r['cost_bps']))} bps"
         bt_rows.append(
             f"<tr{hl}><td><code>{_esc(r['strategy'])}</code></td><td class='num'>{cost_col}</td>"
-            f"<td class='num'>{r['total_return_pct']:+.2f}%</td><td class='num'>{r['cagr_pct']:+.2f}%</td>"
+            f"<td class='num'>{r['total_return_pct']:+.2f}%</td><td class='num'>{r['annualized_return_pct']:+.2f}%</td>"
             f"<td class='num'>{r['sharpe_ratio']:.3f}</td><td class='num'>{r['sortino_ratio']:.3f}</td>"
             f"<td class='num'>{r['max_drawdown_pct']:.2f}%</td><td class='num'>{r['calmar_ratio']:.3f}</td>"
             f"<td class='num'>{int(r['n_trades'])}</td></tr>"
@@ -233,12 +236,12 @@ def build_html() -> str:
     stress_html = "\n".join(stress_rows)
 
     # Build Crash Audit rows (NIFTY 50 + BANKNIFTY key shock windows)
-    cr_df = d["crash"][d["crash"]["window_name"].str.contains("Election|FII", case=False, na=False)].copy()
+    cr_df = d["crash"][d["crash"]["window"].str.contains("Election|FII", case=False, na=False)].copy()
     crash_rows = []
     for _, r in cr_df.iterrows():
         hl = " class='hl-row'" if "volscaled" in str(r["strategy"]) else ""
         crash_rows.append(
-            f"<tr{hl}><td>{_esc(r['index'])}</td><td>{_esc(r['window_name'])}</td>"
+            f"<tr{hl}><td>{_esc(r['index'])}</td><td>{_esc(r['window'])}</td>"
             f"<td><code>{_esc(r['strategy'])}</code></td>"
             f"<td class='num'>{r['window_return_pct']:+.2f}%</td>"
             f"<td class='num'>{r['window_max_dd_pct']:.2f}%</td>"
