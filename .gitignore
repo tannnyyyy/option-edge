@@ -1,0 +1,28 @@
+# Virtual environment & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Raw NSE / local market data (never push raw datasets to GitHub)
+data/raw/
+data/processed/banknifty_chain/
+
+# Large rendered chart caches & local checkpoints (optional to track via LFS)
+charts/w30_ema/
+charts/w15_ema/
+charts/w30_plain/
+charts/banknifty_w30_plain/
+models/checkpoints/*.pt
+models/checkpoints/banknifty/*.pt
+inference_opt/artifacts/*.onnx
+inference_opt/artifacts/banknifty/*.onnx
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

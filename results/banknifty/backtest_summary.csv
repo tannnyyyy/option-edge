@@ -1,0 +1,8 @@
+mode,strategy,buy_ce_thresh,buy_pe_thresh,cost_bps,total_return_pct,annualized_return_pct,sharpe_ratio,sortino_ratio,max_drawdown_pct,calmar_ratio,win_rate_pct,profit_factor,n_trades,n_ce,n_pe,total_turnover,exposure_pct,avg_trade_ret_bps
+institutional_v4,option_edge_trend_shield_v4,0.55,0.45,5.0,8.3109,2.9158,0.3125,0.4321,-10.7879,0.2703,51.45,1.0314,414,414,0,75.38,59.14,0.979
+institutional_v4,option_edge_long_short_v4,0.55,0.3,5.0,-11.3998,-4.2637,-0.2494,-0.3424,-23.5482,-0.1811,48.86,0.9488,616,414,202,121.6,88.0,-1.732
+real_nse_vertical_spreads,real_nse_option_spread_v4,0.55,0.3,15.0,-42.3666,-17.9946,-0.2812,-0.3907,-59.7326,-0.3013,26.39,0.7548,72,46,26,14.4,87.71,-77.136
+real_nse_vertical_spreads,real_nse_option_spread_volscaled_v4,0.55,0.3,15.0,-5.4884,-2.0116,-0.0349,-0.0484,-19.8212,-0.1015,26.39,0.7324,72,46,26,4.96,87.71,-29.177
+long_short,option_edge_late_fusion_v4,0.52,0.48,5.0,-15.5751,-5.913,-0.3298,-0.4459,-29.1452,-0.2029,50.35,0.9525,578,455,123,163.0,82.57,-1.752
+long_short,prev_direction_baseline,0.52,0.48,5.0,-26.6942,-10.5769,-0.5827,-0.8104,-39.2457,-0.2695,47.29,0.9005,700,367,333,703.0,100.0,-3.877
+long_short,banknifty_buy_and_hold,0.52,0.48,5.0,31.9522,10.4969,0.6815,0.9765,-18.3189,0.573,52.43,1.131,700,700,0,1.0,100.0,4.516

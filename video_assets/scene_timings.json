@@ -1,0 +1,77 @@
+{
+  "total_sec": 218.3101,
+  "scenes": [
+    {
+      "id": "scene1_hook",
+      "start": 0.0,
+      "end": 25.526,
+      "duration": 25.526,
+      "speech_start": 0.45,
+      "speech_dur": 24.576
+    },
+    {
+      "id": "scene2_reveal",
+      "start": 25.526,
+      "end": 36.632,
+      "duration": 11.106,
+      "speech_start": 25.876,
+      "speech_dur": 10.056
+    },
+    {
+      "id": "scene3_terminal",
+      "start": 36.632,
+      "end": 53.348,
+      "duration": 16.716,
+      "speech_start": 36.982,
+      "speech_dur": 15.816
+    },
+    {
+      "id": "scene4_black76",
+      "start": 53.348,
+      "end": 76.326,
+      "duration": 22.978,
+      "speech_start": 53.698,
+      "speech_dur": 22.128
+    },
+    {
+      "id": "scene5_fusion",
+      "start": 76.326,
+      "end": 105.808,
+      "duration": 29.482,
+      "speech_start": 76.676,
+      "speech_dur": 28.632
+    },
+    {
+      "id": "scene6_explain_stats",
+      "start": 105.808,
+      "end": 132.1701,
+      "duration": 26.362,
+      "speech_start": 106.158,
+      "speech_dur": 25.512
+    },
+    {
+      "id": "scene7_backtest",
+      "start": 132.1701,
+      "end": 171.5881,
+      "duration": 39.418,
+      "speech_start": 132.5201,
+      "speech_dur": 38.568
+    },
+    {
+      "id": "scene8_cross_onnx",
+      "start": 171.5881,
+      "end": 203.4221,
+      "duration": 31.834,
+      "speech_start": 171.9381,
+      "speech_dur": 30.984
+    },
+    {
+      "id": "scene9_finale",
+      "start": 203.4221,
+      "end": 218.3101,
+      "duration": 14.888,
+      "speech_start": 203.8221,
+      "speech_dur": 12.888
+    }
+  ]
+}

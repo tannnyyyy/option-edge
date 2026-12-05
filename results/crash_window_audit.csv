@@ -1,0 +1,25 @@
+index,window,start_date,end_date,n_sessions,strategy,window_return_pct,window_max_dd_pct,window_ann_vol_pct
+NIFTY 50,June 2024 Election Volatility Shock,2024-05-27,2024-06-14,15,buy_and_hold,2.73,-5.93,33.81
+NIFTY 50,June 2024 Election Volatility Shock,2024-05-27,2024-06-14,15,option_edge_trend_shield_v4,-1.59,-5.35,29.63
+NIFTY 50,June 2024 Election Volatility Shock,2024-05-27,2024-06-14,15,real_nse_option_spread_v4,1.15,-10.78,56.43
+NIFTY 50,June 2024 Election Volatility Shock,2024-05-27,2024-06-14,15,real_nse_option_spread_volscaled_v4,0.78,-2.35,12.42
+NIFTY 50,Oct 2024 – Feb 2025 FII Correction,2024-09-27,2025-03-04,107,buy_and_hold,-14.67,-15.65,13.08
+NIFTY 50,Oct 2024 – Feb 2025 FII Correction,2024-09-27,2025-03-04,107,option_edge_trend_shield_v4,-5.65,-5.99,7.71
+NIFTY 50,Oct 2024 – Feb 2025 FII Correction,2024-09-27,2025-03-04,107,real_nse_option_spread_v4,77.4,-12.17,49.61
+NIFTY 50,Oct 2024 – Feb 2025 FII Correction,2024-09-27,2025-03-04,107,real_nse_option_spread_volscaled_v4,44.17,-7.05,29.08
+NIFTY 50,2025–2026 Recovery & Consolidation,2025-03-05,2026-11-25,423,buy_and_hold,15.88,-15.56,13.62
+NIFTY 50,2025–2026 Recovery & Consolidation,2025-03-05,2026-11-25,423,option_edge_trend_shield_v4,12.01,-8.01,9.02
+NIFTY 50,2025–2026 Recovery & Consolidation,2025-03-05,2026-11-25,423,real_nse_option_spread_v4,-8.63,-41.15,46.51
+NIFTY 50,2025–2026 Recovery & Consolidation,2025-03-05,2026-11-25,423,real_nse_option_spread_volscaled_v4,6.98,-15.26,18.87
+BANKNIFTY,June 2024 Election Volatility Shock,2024-05-27,2024-06-14,15,buy_and_hold,2.35,-7.95,43.35
+BANKNIFTY,June 2024 Election Volatility Shock,2024-05-27,2024-06-14,15,option_edge_trend_shield_v4,-0.64,-5.93,32.39
+BANKNIFTY,June 2024 Election Volatility Shock,2024-05-27,2024-06-14,15,real_nse_option_spread_v4,-10.25,-16.54,56.45
+BANKNIFTY,June 2024 Election Volatility Shock,2024-05-27,2024-06-14,15,real_nse_option_spread_volscaled_v4,-1.43,-3.12,11.12
+BANKNIFTY,Oct 2024 – Feb 2025 FII Correction,2024-09-27,2025-03-04,107,buy_and_hold,-9.93,-10.76,15.49
+BANKNIFTY,Oct 2024 – Feb 2025 FII Correction,2024-09-27,2025-03-04,107,option_edge_trend_shield_v4,-7.37,-7.85,7.51
+BANKNIFTY,Oct 2024 – Feb 2025 FII Correction,2024-09-27,2025-03-04,107,real_nse_option_spread_v4,-14.94,-28.22,34.93
+BANKNIFTY,Oct 2024 – Feb 2025 FII Correction,2024-09-27,2025-03-04,107,real_nse_option_spread_volscaled_v4,-2.02,-8.07,10.29
+BANKNIFTY,2025–2026 Recovery & Consolidation,2025-03-05,2026-11-25,423,buy_and_hold,31.03,-18.32,16.25
+BANKNIFTY,2025–2026 Recovery & Consolidation,2025-03-05,2026-11-25,423,option_edge_trend_shield_v4,15.52,-10.79,10.24
+BANKNIFTY,2025–2026 Recovery & Consolidation,2025-03-05,2026-11-25,423,real_nse_option_spread_v4,-20.57,-44.83,36.04
+BANKNIFTY,2025–2026 Recovery & Consolidation,2025-03-05,2026-11-25,423,real_nse_option_spread_volscaled_v4,-0.35,-18.26,12.31

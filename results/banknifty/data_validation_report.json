@@ -1,0 +1,81 @@
+{
+  "symbol": "BANKNIFTY",
+  "root_cause_fixed": "virain/chain.py line 107 hardcoded spot_mod.load('NIFTY') for BANKNIFTY, causing K/S ~ 2.16 outside _MONEY_BAND (0.10), 0% parity forwards, 0.0% liquid rows, and ~2.16x corrupted delta_s. Fixed by joining true ^NSEBANK spot OHLC.",
+  "coverage": {
+    "total_contract_days": 1536610,
+    "sessions": 1233,
+    "date_start": "2021-12-03",
+    "date_end": "2026-12-02",
+    "liquid_rows": 637632,
+    "liquid_pct": 41.496,
+    "iv_solved_all_pct": 91.813,
+    "iv_solved_traded_pct": 94.217,
+    "pre_nov2024_liquid_pct": 40.968,
+    "post_nov2024_liquid_pct": 42.669,
+    "forward_source_expiries": {
+      "parity": 6350,
+      "future_itp": 3812,
+      "future": 80
+    },
+    "liquid_delta_s_range": [
+      -1.0049,
+      1.0053
+    ]
+  },
+  "forward_parity_vs_future": {
+    "matched_monthly_expiries": 3559,
+    "abs_err_median_bp": 2.317,
+    "abs_err_p90_bp": 7.894,
+    "abs_err_p99_bp": 22.522,
+    "signed_bias_bp": 0.001
+  },
+  "solver_repricing": {
+    "sampled_liquid_rows": 100000,
+    "max_abs_error": 2.091837814077735e-11,
+    "median_abs_error": 1.2221335055073723e-12
+  },
+  "atm_iv_vs_india_vix": {
+    "overlapping_sessions": 1198,
+    "pearson_corr": 0.9359,
+    "bn_atm_iv_median_pct": 15.285,
+    "india_vix_median_pct": 14.075,
+    "bn_minus_vix_median_vol_pts": 1.154
+  },
+  "otm_volatility_smile_20_40dte": [
+    {
+      "log_moneyness_bucket": "(-0.3, -0.1]",
+      "n_rows": 16351,
+      "median_iv_pct": 26.233
+    },
+    {
+      "log_moneyness_bucket": "(-0.1, -0.05]",
+      "n_rows": 17485,
+      "median_iv_pct": 19.151
+    },
+    {
+      "log_moneyness_bucket": "(-0.05, -0.02]",
+      "n_rows": 14599,
+      "median_iv_pct": 16.566
+    },
+    {
+      "log_moneyness_bucket": "(-0.02, 0.02]",
+      "n_rows": 24808,
+      "median_iv_pct": 15.099
+    },
+    {
+      "log_moneyness_bucket": "(0.02, 0.05]",
+      "n_rows": 14048,
+      "median_iv_pct": 14.808
+    },
+    {
+      "log_moneyness_bucket": "(0.05, 0.1]",
+      "n_rows": 15225,
+      "median_iv_pct": 16.908
+    },
+    {
+      "log_moneyness_bucket": "(0.1, 0.3]",
+      "n_rows": 10409,
+      "median_iv_pct": 22.357
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{ONNX FP32/FP16/INT8 Deployment Compression, Single-Sample Latency, and Fold-5 OOF Fidelity.}
+\label{tab:onnx_bench}
+\footnotesize
+\begin{tabular}{llrrrrrr}
+\toprule
+\textbf{Variant} & \textbf{Prec.} & \textbf{Size (MiB)} & \textbf{Comp.} & \textbf{B=1 (ms)} & \textbf{Speedup} & \textbf{F5 Acc} & \textbf{F5 F1} \\
+\midrule
+pytorch\_fp32\_cpu & FP32 & 21.16 & 1.00x & 30.48 & 1.00x & 0.5143 & 0.6047 \\
+pytorch\_fp32\_cuda & FP32 & 21.16 & 1.00x & 11.14 & 2.74x & 0.5143 & 0.6047 \\
+pytorch\_fp16\_cuda & FP16 & 21.16 & 1.00x & 15.92 & 1.91x & 0.5143 & 0.6047 \\
+onnx\_fp32 & FP32 & 21.24 & 1.00x & 20.44 & 1.49x & 0.5143 & 0.6047 \\
+onnx\_fp16 & FP16 & 10.80 & 1.96x & 23.53 & 1.29x & 0.5143 & 0.6047 \\
+onnx\_int8 & INT8 & 6.11 & 3.47x & 12.55 & 2.43x & 0.5500 & 0.6441 \\
+banknifty\_onnx\_int8 & INT8 & 6.11 & 3.47x & 6.75 & 2.52x & 0.5071 & 0.6667 \\
+\bottomrule
+\end{tabular}
+\end{table}

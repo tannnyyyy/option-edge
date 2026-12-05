@@ -1,0 +1,31 @@
+\begin{table}[t]
+\centering
+\caption{Cross-Index Out-of-Sample Generalization Summary (NIFTY 50 vs. BANKNIFTY, 700 OOF Days, Frozen Hyperparameters).}
+\label{tab:cross_index}
+\footnotesize
+\begin{tabular}{llrr}
+\toprule
+\textbf{Category} & \textbf{Metric} & \textbf{NIFTY 50} & \textbf{BANKNIFTY} \\
+\midrule
+Data \& Options Quality & Solved Contract-Days (2021--2026) & 2,078,348 (liquid) & 1,536,610 (637,632 liq) \\
+Data \& Options Quality & Liquid Contract Share (\%) & 57.20\% & 41.50\% \\
+Data \& Options Quality & Put-Call Parity Forward Error (Median) & 1.75 bp & 2.32 bp \\
+Data \& Options Quality & ATM 30d IV vs. India VIX Corr (r) & 0.9728 & 0.9359 \\
+Task A · 1-Day Direction & Late-Fusion v4 ROC-AUC (700 OOF) & 0.5239 & 0.4939 \\
+Task A · 1-Day Direction & Late-Fusion v4 Brier Score & 0.2518 & 0.2516 \\
+Task B · Weekly Trend & Trend Fusion Accuracy (700 OOF) & 95.14\% & 92.14\% \\
+Task B · Weekly Trend & Trend Fusion ROC-AUC & 0.9821 & 0.9775 \\
+Task B · Weekly Trend & McNemar p-value vs. Persistence & 0.004344 & 1 \\
+Task B · Weekly Trend & Reversal Trigger F1 (vs 0.00 Pers.) & 0.5143 & 0.2667 \\
+Task C · 5-Day Breakouts & Significant Swings (|ret|$\ge$1\%) Acc & 55.92\% & 45.41\% \\
+Real NSE Spreads (Vol-Scaled) & Total Return (700 OOF, 15 bps/side) & +55.83\% & -5.49\% \\
+Real NSE Spreads (Vol-Scaled) & Sharpe Ratio & 0.8735 & -0.0349 \\
+Real NSE Spreads (Vol-Scaled) & Max Drawdown (\%) & -15.26\% & -19.82\% \\
+Real NSE Spreads (Vol-Scaled) & Calmar Ratio & 1.1345 & -0.1015 \\
+Index Benchmark & Index Buy \& Hold Return / Max DD & +17.42\% / -15.77\% & +31.95\% / -18.32\% \\
+ONNX INT8 Deployment & Model Size (MiB) & 6.11 MiB & 6.11 MiB \\
+ONNX INT8 Deployment & CPU Speedup vs. PyTorch FP32 & 2.43$\times$ & 2.52$\times$ \\
+ONNX INT8 Deployment & Fold-5 OOF F1 Score & 0.6441 & 0.6667 \\
+\bottomrule
+\end{tabular}
+\end{table}

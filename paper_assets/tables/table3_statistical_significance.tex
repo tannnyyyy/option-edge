@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Formal Paired Statistical Significance Tests on 700 Unseen NIFTY 50 OOF Trading Sessions.}
+\label{tab:stat_tests}
+\footnotesize
+\begin{tabular}{lllrrrl}
+\toprule
+\textbf{Test} & \textbf{Comparison} & \textbf{Metric} & \textbf{Stat} & \textbf{Diff} & \textbf{p-value} & \textbf{Sig.} \\
+\midrule
+Exact McNemar & trend\_fusion\_v3 vs persistence\_baseline & Accuracy Diff (A - B) & 7.682 & +0.0200 & 0.00434 & ** p<0.01 \\
+Exact McNemar & trend\_fusion\_v3 vs majority\_baseline & Accuracy Diff (A - B) & 240.214 & +0.3843 & 1.51e-65 & *** p<0.001 \\
+Exact McNemar & hybrid\_fusion\_v2 vs vit\_only & Accuracy Diff (A - B) & 4.893 & +0.0586 & 0.0268 & * p<0.05 \\
+Exact McNemar & option\_edge\_late\_fusion\_v4 vs hybrid\_fusion\_v3 & Accuracy Diff (A - B) & 1.980 & +0.0214 & 0.159 & ns \\
+Diebold-Mariano (NW lag=1) & option\_edge\_late\_fusion\_v4 vs hybrid\_fusion\_v3 & Brier Improvement (B - A) & 3.363 & +0.0053 & 0.000771 & *** p<0.001 \\
+Diebold-Mariano (NW lag=1) & trend\_fusion\_v3 vs persistence\_baseline & Brier Improvement (B - A) & 4.832 & +0.0293 & 1.35e-06 & *** p<0.001 \\
+Circular Block-Bootstrap (B=5000, L=5) & real\_nse\_option\_spread\_v4 vs nifty\_buy\_and\_hold & Ann. Return Diff (\%) & 0.451 & +15.3103 & 0.643 & ns \\
+Circular Block-Bootstrap (B=5000, L=5) & real\_nse\_option\_spread\_v4 vs nifty\_buy\_and\_hold & Sharpe Ratio Diff & 0.199 & +0.1634 & 0.861 & ns \\
+Circular Block-Bootstrap (B=5000, L=5) & real\_nse\_option\_spread\_volscaled\_v4 vs nifty\_buy\_and\_hold & Ann. Return Diff (\%) & 0.667 & +11.3621 & 0.52 & ns \\
+Circular Block-Bootstrap (B=5000, L=5) & real\_nse\_option\_spread\_volscaled\_v4 vs nifty\_buy\_and\_hold & Sharpe Ratio Diff & 0.465 & +0.3860 & 0.666 & ns \\
+Circular Block-Bootstrap (B=5000, L=5) & real\_nse\_option\_spread\_volscaled\_v4 vs nifty\_buy\_and\_hold & Calmar Ratio Diff & 0.636 & +0.7569 & 0.676 & ns \\
+Circular Block-Bootstrap (B=5000, L=5) & option\_edge\_trend\_shield\_v4 vs nifty\_buy\_and\_hold & Max Drawdown Reduction (pp) & 1.343 & +7.7606 & 0.489 & ns \\
+\bottomrule
+\end{tabular}
+\end{table}

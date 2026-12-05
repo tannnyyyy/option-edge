@@ -1,0 +1,7 @@
+variant,device_provider,precision,model_size_mb,size_reduction_x,b1_mean_ms,b1_p50_ms,b1_p95_ms,b1_throughput_sps,b16_mean_ms_per_sample,speedup_vs_pt_cpu,max_abs_prob_diff,fold5_accuracy,fold5_f1,fold5_mcc,fold5_roc_auc,fold5_brier,fold5_ece
+pytorch_fp32_cpu,PyTorch CPU,FP32,21.161,1.0,30.476,30.87,33.484,32.81,18.622,1.0,0.0,0.5143,0.6047,0.0321,0.5061,0.2512,0.0194
+pytorch_fp32_cuda,PyTorch CUDA (NVIDIA GeForce GTX 1650),FP32,21.161,1.0,11.138,10.888,14.739,89.78,6.156,2.74,1.1920928955078125e-07,0.5143,0.6047,0.0321,0.5061,0.2512,0.0194
+pytorch_fp16_cuda,PyTorch CUDA AMP (NVIDIA GeForce GTX 1650),FP16,21.161,1.0,15.921,15.503,18.858,62.81,10.83,1.91,0.0001577138900756836,0.5143,0.6047,0.0321,0.5065,0.2512,0.0195
+onnx_fp32,ORT CPUExecutionProvider,FP32,21.242,1.0,20.436,20.582,22.619,48.93,17.125,1.49,1.5074867876219145e-07,0.5143,0.6047,0.0321,0.5061,0.2512,0.0194
+onnx_fp16,ORT CPUExecutionProvider (FP16 fallback),FP16,10.801,1.96,23.534,22.773,28.529,42.49,19.038,1.29,0.00010071316006188269,0.5143,0.6047,0.0321,0.5065,0.2512,0.0195
+onnx_int8,ORT CPUExecutionProvider,INT8,6.107,3.47,12.547,12.576,14.054,79.7,9.459,2.43,0.03137810387190265,0.55,0.6441,0.1178,0.5178,0.2514,0.0241

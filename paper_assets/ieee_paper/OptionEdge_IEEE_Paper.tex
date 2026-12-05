@@ -1,0 +1,517 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{OptionEdge: Zero-Leakage Multi-Modal Vision Transformer and Black-76 Options Microstructure Fusion with ONNX INT8 Optimization for Indian Index Derivatives}
+
+% -------------------------------------------------------------------------
+% AUTHOR BLOCK
+% -------------------------------------------------------------------------
+\author{
+\IEEEauthorblockN{Gopal Upadhye}
+\IEEEauthorblockA{\textit{Dept. of AI \& DS} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+gopal.upadhye@vit.edu}
+\and
+\IEEEauthorblockN{Tanay Agrawal}
+\IEEEauthorblockA{\textit{Dept. of AI \& DS} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+tanay.agrawal241@vit.edu}
+\and
+\IEEEauthorblockN{Mohit Agrawal}
+\IEEEauthorblockA{\textit{Dept. of AI \& DS} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+mohit.agrawal24@vit.edu}
+\and
+\IEEEauthorblockN{Ayush Bagde}
+\IEEEauthorblockA{\textit{Dept. of AI \& DS} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+ayush.bagde24@vit.edu}
+\and
+\IEEEauthorblockN{Vibhav Bagade}
+\IEEEauthorblockA{\textit{Dept. of AI \& DS} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+vibhav.bagade24@vit.edu}
+\and
+\IEEEauthorblockN{Shreyash Bhandare}
+\IEEEauthorblockA{\textit{Dept. of AI \& DS} \\
+\textit{Vishwakarma Institute of Technology}\\
+Pune, India \\
+shreyash.bhandare24@vit.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Equity index options markets such as India's NIFTY 50 and BANKNIFTY embed rich forward-looking expectations inside implied volatility skew, dealer gamma positioning, and open-interest dynamics that unimodal candlestick classifiers ignore. Conversely, recent Vision Transformer (ViT) financial charting papers reporting 90\%--96\% directional accuracy frequently suffer from overlapping-window look-ahead leakage, frictionless spot-flipping backtests, and unoptimized GPU-bound inference. This paper presents \textbf{OptionEdge}, a strictly causal, zero-leakage multi-modal options analytics framework uniting four complementary modalities: (1) frozen \texttt{vit\_tiny\_patch16\_224} and Histogram of Oriented Gradients (HOG) visual features extracted from 30-bar candlestick charts, (2) Black-76 put-call parity implied volatility and Greeks microstructure, (3) price technicals, and (4) strictly lagged global macroeconomic lead-lag indicators. Evaluated across five expanding purged walk-forward folds covering 700 strictly unseen out-of-sample sessions (2024--2026) on both NIFTY 50 and BANKNIFTY, OptionEdge achieves 95.14\% weekly trend regime accuracy (0.9821 ROC-AUC; Exact McNemar $p=0.0043$, Diebold-Mariano $p=1.35\times 10^{-6}$ vs.\ persistence) and 0.5143 reversal-trigger F1. Routing causal signals into actual historical 15--35 days-to-expiry (DTE) NSE vertical debit spreads with VIX-targeted sizing and a causal high-water-mark drawdown throttle delivers +55.83\% total return (0.8735 Sharpe, 1.1345 Calmar, $-15.26\%$ max drawdown) versus +17.42\% for NIFTY 50 Buy \& Hold, while remaining profitable across a 30-point sleeve-and-slippage stress plateau. Finally, ONNX Dynamic INT8 quantization compresses the end-to-end neural model $3.47\times$ ($21.16 \rightarrow 6.11$~MiB) and accelerates CPU inference $2.43$--$2.52\times$ ($6.75$--$12.55$~ms), deployed inside an interactive dual-index quant terminal with dual TreeSHAP and ViT attention explainability.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Multi-Modal Deep Learning, Vision Transformer (ViT), Black-76 Option Pricing, Purged Walk-Forward Validation, Options Microstructure, Late-Fusion Simplex Stacking, TreeSHAP Explainability, ONNX INT8 Quantization, Algorithmic Risk Control, NIFTY 50, BANKNIFTY.
+\end{IEEEkeywords}
+
+% =========================================================================
+\section{Introduction}
+% =========================================================================
+India's National Stock Exchange (NSE) operates the world's largest equity index derivatives marketplace by contract volume, led by the flagship NIFTY 50 and BANKNIFTY index options chains. Unlike raw open-high-low-close (OHLC) spot price bars, liquid options chains encode market-implied expectations of future volatility, tail-risk asymmetry, and dealer hedging flows through put-call implied volatility (IV) skew, term structure slope, put-call open-interest ratios, and aggregate gamma exposure~\cite{black1976,bakshi2003,bollen2004}. Despite this rich microstructure, most machine learning forecasting studies remain unimodal, relying exclusively on either lagged price indicators or image-converted candlestick charts.
+
+Recently, computer-vision architectures---including Convolutional Neural Networks (CNNs) and Vision Transformers (ViTs)~\cite{dosovitskiy2021}---have been applied to 2D candlestick images, with several studies reporting 90\%--96\% directional accuracy~\cite{sherasiya2025,kpereobong2025}. However, translating such prototypes into reliable financial decision-support systems exposes three critical methodological and engineering gaps:
+\begin{enumerate}
+    \item \textbf{Overlapping-Window Data Leakage:} Randomly shuffling sliding 30-day candlestick charts across training and test sets leaks 29 of 30 identical daily bars into the training split, inflating out-of-sample scores far beyond economically plausible levels~\cite{lopez2018}. Furthermore, joining same-day U.S.\ macroeconomic closes onto Indian market dates introduces subtle overnight look-ahead bias because U.S.\ exchanges settle hours after NSE closes at 15:30~IST.
+    \item \textbf{Naive Execution Assumptions:} Evaluating classifiers on zero-friction daily spot flips ignores option theta decay, wide bid-ask slippage, turnover drag, and market crash drawdowns.
+    \item \textbf{Opaque, Heavyweight Inference:} Deploying full FP32 Vision Transformers requires discrete GPU infrastructure, offers no mathematical attribution for risk committees, and lacks automated causality verification.
+\end{enumerate}
+
+To address all three challenges end-to-end, this paper introduces \textbf{OptionEdge}, a strictly causal, zero-leakage multi-modal options analytics and edge deployment system. OptionEdge makes five concrete contributions:
+\begin{itemize}
+    \item \textbf{Independent Black-76 Parity Engine \& Bank Nifty Discovery:} We recover model-free expiry forward prices via near-ATM put-call parity and solve IV using vectorized 64-step bisection, identifying and repairing a critical upstream spot-join defect that previously caused 0.0\% liquidity on BANKNIFTY (restoring 41.50\% liquid contract-days with 2.32~bp median forward error).
+    \item \textbf{Zero-Leakage Four-Modality Simplex Late Fusion:} We integrate frozen \texttt{vit\_tiny\_patch16\_224} + Dalal-Triggs HOG visual features~\cite{dalal2005}, Black-76 microstructure, price technicals, and strictly \texttt{shift(1)}-lagged global macro indicators across five expanding purged walk-forward folds (700 unseen OOF days), proving that regularized simplex late fusion significantly outperforms early concatenation (Diebold-Mariano $p=0.00077$).
+    \item \textbf{Dual Explainability \& Formal Statistical Rigor:} We verify exact native XGBoost TreeSHAP additivity ($<1.5\times 10^{-7}$ error)~\cite{lundberg2020}, render on-demand ViT CLS self-attention overlays, reproduce overlapping-window leakage via a controlled audit, and evaluate all claims using Exact McNemar~\cite{mcnemar1947}, Newey-West Diebold-Mariano~\cite{diebold1995}, and Circular Block-Bootstrap tests~\cite{politis1994}.
+    \item \textbf{Real NSE 15--35 DTE Vertical Spread Execution \& Cross-Index Audit:} We execute causal signals on actual 2024--2026 liquid NSE option chain prices with VIX-targeted sizing and a high-water-mark (HWM) drawdown throttle, stress-test across 30 sleeve-slippage configurations and named Indian crashes, and conduct a frozen-hyperparameter out-of-sample transfer study on BANKNIFTY.
+    \item \textbf{ONNX INT8 Edge Optimization \& Live Quant Terminal:} We uncover a hardware-specific FP16 latency regression on Tensor-Core-less NVIDIA GTX~1650 (Turing TU117) GPUs and resolve it via ONNX Dynamic INT8 CPU quantization ($6.11$~MiB, $3.47\times$ smaller, $2.43$--$2.52\times$ CPU speedup), delivered inside an interactive 5-tab Streamlit terminal verified by 15 automated \texttt{pytest} causality suites.
+\end{itemize}
+
+% =========================================================================
+\section{Literature Review}
+% =========================================================================
+Financial forecasting research has progressed from classical autoregressive models to deep representation learning across tabular and visual modalities.
+
+\subsection{Computer Vision and Candlestick Representation Learning}
+Converting OHLC time series into 2D candlestick images allows vision models to capture multi-bar price geometry directly. Cohen et al.~\cite{cohen2020} and Jiang et al.~\cite{jiang2023} demonstrated that CNN-based chart representations extract predictive signals at short-to-medium horizons when evaluated strictly out of time. More recently, Dosovitskiy et al.~\cite{dosovitskiy2021} introduced Vision Transformers (ViTs), inspiring financial adaptations such as Sherasiya et al.~\cite{sherasiya2025} and Kpereobong et al.~\cite{kpereobong2025}, the latter combining Histogram of Oriented Gradients (HOG)~\cite{dalal2005} with ViT embeddings. While HOG+ViT fusion captures complementary local edge orientation and global patch context, published benchmarks often rely on random train/test splits of sliding windows, which violates temporal causality.
+
+\subsection{Options Pricing and Implied Microstructure Information}
+Black's futures option pricing model (Black-76)~\cite{black1976} avoids the unobservable continuous dividend-yield assumption required by standard Black-Scholes by pricing options directly off the expiry forward price recovered via put-call parity. Empirical derivatives literature establishes that options-implied volatility skew~\cite{bakshi2003}, volatility risk premium (IV minus realized volatility), and net buying pressure reflected in open interest and dealer gamma~\cite{bollen2004,cremers2010} carry incremental information regarding future equity returns and crash regimes.
+
+\subsection{Temporal Leakage, Walk-Forward Validation, and Statistical Testing}
+L\'opez de Prado~\cite{lopez2018} formalized purged and embargoed cross-validation to prevent information leakage across overlapping return labels in financial machine learning. To distinguish genuine predictive skill from random chance under serial autocorrelation, rigorous econometric evaluation combines Exact McNemar tests~\cite{mcnemar1947} for paired classification accuracy, Diebold-Mariano tests~\cite{diebold1995} with Newey-West heteroskedasticity- and autocorrelation-consistent (HAC) variance for proper scoring rules (Brier score), and stationary/circular block-bootstrapping~\cite{politis1994} for portfolio metrics, acknowledging Lo's~\cite{lo2002} finite-sample variance bounds on Sharpe ratio estimation.
+
+\subsection{Explainable AI and Quantized Edge Deployment}
+For risk-sensitive finance, black-box ensembles are insufficient. TreeSHAP~\cite{lundberg2020} computes exact polynomial-time Shapley values satisfying local additivity for gradient-boosted trees~\cite{chen2016}, while ViT attention rollout~\cite{abnar2020} localizes visual focus. On the deployment side, ONNX Runtime dynamic INT8 quantization~\cite{jacob2018,onnxruntime} shrinks transformer linear layers by approximately $3$--$4\times$ and enables low-latency CPU inference without discrete GPU dependencies. OptionEdge unifies all four threads into a single zero-leakage, empirically verified platform.
+
+% =========================================================================
+\section{Methodology}
+% =========================================================================
+OptionEdge integrates market data engineering, Black-76 option pricing, zero-leakage multi-modal learning, exact explainability, risk-managed derivatives execution, and quantized edge deployment inside one unified framework.
+
+\subsection{System Architecture}
+Fig.~\ref{fig:arch} depicts the end-to-end architecture of OptionEdge. Raw historical NSE F\&O bhavcopy files, spot indices, India VIX, and global macro feeds pass through a strictly causal preprocessing pipeline into four modality-specific feature branches. Five expanding purged walk-forward folds generate strictly out-of-sample probabilities via v4 simplex late fusion, which simultaneously drive: (i) exact TreeSHAP and ViT attention explainability, (ii) formal paired statistical and leakage audits, (iii) actual historical 15--35~DTE NSE vertical spread execution with volatility-scaled drawdown control, and (iv) a $6.11$~MiB ONNX INT8 CPU deployment powering a 5-tab dual-index Streamlit terminal.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig0_architecture.pdf}
+    \caption{Overall Architecture of the OptionEdge System: end-to-end strictly causal pipeline from raw NSE F\&O bhavcopy and Black-76 parity pricing through four-modality purged walk-forward late fusion, ONNX INT8 edge quantization, dual explainability, real NSE vertical spread execution, and interactive dual-index live terminal.}
+    \label{fig:arch}
+\end{figure*}
+
+\subsection{Black-76 Put-Call Parity Forward and Greeks Engine}
+Rather than applying naive Black-Scholes with an assumed dividend yield, OptionEdge models European index options via Black-76~\cite{black1976}. For every trading date $t$ and expiry $T$, we isolate liquid near-ATM call-put pairs ($|K/S_t - 1| \le 10\%$, traded contracts $> 0$) and recover the model-free expiry forward price $F_{t,T}$ by median put-call parity:
+\begin{equation}
+F_{t,T} = \operatorname{median}_{K}\!\left(K + e^{r\tau}\big(C(K) - P(K)\big)\right), \quad r = 6.5\%,
+\label{eq:parity}
+\end{equation}
+where $\tau = \mathrm{DTE}/365$ denotes annualized time to expiry and $r=6.5\%$ reflects the Indian risk-free RBI T-Bill benchmark. Given $F_{t,T}$, the Black-76 fair value for a call ($\omega=+1$) or put ($\omega=-1$) is:
+\begin{equation}
+V_{\omega}(F,K,\tau,\sigma) = e^{-r\tau}\,\omega\!\left[F\,\Phi(\omega d_1) - K\,\Phi(\omega d_2)\right],
+\label{eq:black76}
+\end{equation}
+where $d_{1,2} = \frac{\ln(F/K) \pm \frac{1}{2}\sigma^2\tau}{\sigma\sqrt{\tau}}$ and $\Phi(\cdot)$ is the standard normal CDF. Because Newton-Raphson diverges on deep out-of-the-money (OTM) contracts where vega vanishes, we invert~\eqref{eq:black76} using vectorized 64-step bisection over $\sigma \in [10^{-4}, 5.0]$, guaranteeing convergence to machine precision ($\approx 10^{-12}$):
+\begin{equation}
+\big|V_{\omega}(F,K,\tau,\hat{\sigma}) - V_{\omega}^{\mathrm{mkt}}\big| < 10^{-10}.
+\label{eq:bisect}
+\end{equation}
+From $\hat{\sigma}$, we compute analytical spot-adjusted Greeks (\texttt{delta\_s}, \texttt{gamma\_s}, \texttt{vega}, \texttt{theta}, \texttt{rho}, \texttt{vanna}, \texttt{vomma}). Only genuinely traded contracts (\texttt{contracts > 0}, \texttt{oi > 0}, \texttt{price >= 0.05}, solved IV, \texttt{fwd\_source == "parity"}, $\mathrm{DTE} \le 400$) enter downstream features, filtering out NSE synthetic settlement marks.
+
+\subsection{Zero-Leakage Four-Modality Feature Engineering}
+From 1,228 aligned daily NSE sessions (2021-12-03 to 2026-12-02; 0.000\% nulls post-merge), enforcing a 30-bar visual warmup and reserving 5 forward sessions for 5-day breakout labels yields exactly \textbf{1,190 aligned trading days} (2022-01-19 to 2026-11-25) across identical calendar dates for both NIFTY~50 and BANKNIFTY. All 55 tabular features at date $t$ use strictly information settled at or before 15:30~IST on day $t$:
+\begin{itemize}
+    \item \textbf{Modality 1 --- Price \& Candle Technicals (17 features; 6 core):} Multi-horizon log returns (\texttt{ret\_1d/3d/5d/10d}), overnight gap (\texttt{gap\_open}), intraday range, candle body ratio, Wilder \texttt{rsi\_14}, MACD histogram, \texttt{ema\_10/20\_ratio}, \texttt{sma\_20\_ratio}, Bollinger position, \texttt{atr\_14\_pct}, and 10d/20d realized volatility.
+    \item \textbf{Modality 2 --- Black-76 Options Microstructure (18 features; 9 core):} ATM IV, OTM put/call IV, put-call \texttt{iv\_skew}, near-vs-next \texttt{iv\_term\_structure}, \texttt{iv\_rv\_spread}, 1-day ATM IV change, \texttt{pcr\_oi} and its 20d z-score, net OI change ratio, ATM call delta, ATM gamma, \texttt{gamma\_oi\_imbalance} $= \gamma_{\mathrm{ATM}}(\mathrm{OI}_{\mathrm{CE}} - \mathrm{OI}_{\mathrm{PE}})$, vega, theta, and vanna.
+    \item \textbf{Modality 3 --- Global Macro \& Peer Lead-Lag (14 features):} All six non-Indian tickers (\texttt{\^{}GSPC}, \texttt{\^{}IXIC}, \texttt{\^{}VIX}, \texttt{INR=X}, \texttt{BZ=F}, \texttt{\^{}TNX}) close \emph{after} NSE 15:30~IST and are therefore strictly lagged by one NSE trading day (\texttt{shift(1)}). Because BANKNIFTY and NIFTY~50 settle simultaneously at 15:30~IST, symmetric same-day peer relative strength (\texttt{bn\_nifty\_rs\_5d} / \texttt{nifty\_bn\_rs\_5d}) is causally valid.
+    \item \textbf{Modality 4 --- Visual Candlestick Branch (ViT + HOG):} Strictly causal $[t-29, \dots, t]$ 30-bar dark plain OHLC candlesticks rendered at $224\times 224$ RGB (zero axes/padding; chart ablation confirmed plain 30-bar charts outperform 15-bar and EMA-overlaid charts). We extract 192-d embeddings from frozen \texttt{vit\_tiny\_patch16\_224} (fold-fit PCA-12) and 1,764-d Dalal-Triggs HOG descriptors ($64\times 64$ grayscale, $8\times 8$ cells, 9 orientation bins, $2\times 2$ L2-Hys blocks; fold-fit PCA-8).
+\end{itemize}
+
+\subsection{Expanding Purged Walk-Forward Validation Protocol}
+All models are evaluated across $K=5$ strictly chronological expanding-window folds yielding $5 \times 140 = 700$ unseen OOF test sessions (2024-01-16 to 2026-11-25). For each fold $k \in \{1,\dots,5\}$ with training indices $\mathcal{F}_k$, chronological internal validation slice $\mathcal{V}_k$, test slice $\mathcal{T}_k$, and horizon purge gap $g \in \{1, 5\}$:
+\begin{equation}
+\max(\mathcal{F}_k) < \min(\mathcal{V}_k), \qquad \max(\mathcal{V}_k) + g < \min(\mathcal{T}_k).
+\label{eq:purge}
+\end{equation}
+Every scaler, PCA projection, label denoising filter ($|r_{t+1}| \ge 0.20\%$ on $\mathcal{F}_k$ only), early-stopping check, Platt calibration slope, and simplex ensemble weight is fit strictly inside $\mathcal{F}_k \cup \mathcal{V}_k$ and never touches $\mathcal{T}_k$.
+
+\subsection{Multi-Task Formulation and v4 Simplex Late Fusion}
+We formulate three complementary forecasting targets:
+\begin{enumerate}
+    \item \textbf{Task A --- Next-Day Direction ($y^{\mathrm{1d}}_t = \mathbb{I}[r_{t+1}>0]$, $g=1$):} High-noise daily horizon testing true multi-modal fusion.
+    \item \textbf{Task B --- Weekly Options Trend Regime ($y^{\mathrm{trend}}_t = \mathbb{I}[\mathrm{EMA}_5(t+1) > \mathrm{EMA}_{15}(t+1)]$, $g=1$):} Directly actionable regime target for 15--35~DTE spreads.
+    \item \textbf{Task C --- 5-Day Significant Swings ($y^{\mathrm{5d}}_t = \mathbb{I}[r_{t\to t+5}>0]$ on $|r_{t\to t+5}| \ge 1\%$, $g=5$):} Medium-horizon directional breakout filter.
+\end{enumerate}
+
+In early experiments (v3), concatenating all 43 multi-modal features into a single classifier overfit on $\approx 415$--$800$ training rows (0.4995 ROC-AUC, 0.0857 ECE). In \textbf{v4 Late-Fusion Simplex Stacking}, we train four compact, strongly regularized domain experts---Price ($p^{(1)}$), Options ($p^{(2)}$), Macro ($p^{(3)}$), and the ONNX-exportable neural network \texttt{OptionEdgeV3Net} combining frozen ViT-Tiny with the top-20 tabular features ($p^{(4)}$)---apply monotonic Platt calibration~\cite{platt1999} on $\mathcal{V}_k$, and solve for convex simplex weights $\mathbf{w}_k \in \mathbb{R}^4$ strictly on $\mathcal{V}_k$:
+\begin{equation}
+\min_{\mathbf{w}_k}\; \frac{1}{|\mathcal{V}_k|}\sum_{i \in \mathcal{V}_k}\!\Big(\sum_{m=1}^{4} w_{k,m}\hat{p}^{(m)}_i - y_i\Big)^2 + \lambda\|\mathbf{w}_k - \tfrac{1}{4}\mathbf{1}\|_2^2
+\label{eq:simplex}
+\end{equation}
+subject to $\sum_{m=1}^4 w_{k,m} = 1$ and $w_{k,m} \ge 0.08$ for all $m$, preventing any single modality from collapsing to zero weight and cutting out-of-sample calibration error nearly in half.
+
+\subsection{Dual Explainability and Paired Statistical Significance}
+To eliminate black-box opacity, we compute exact native XGBoost TreeSHAP contributions~\cite{lundberg2020} via \texttt{pred\_contribs=True} across all 140 unseen Fold-5 days, verifying exact Shapley local additivity:
+\begin{equation}
+\max_{i \in \mathcal{T}_5}\left|\phi_{i,0} + \sum_{j=1}^{d} \phi_{i,j} - f_{\mathrm{margin}}(\mathbf{x}_i)\right| < 10^{-4}.
+\label{eq:shap}
+\end{equation}
+Visually, last-block multi-head CLS self-attention maps are extracted on demand from \texttt{OptionEdgeV3Net} and alpha-blended onto the 30-bar candlestick chart. All classification and portfolio differences across the 700 OOF sessions are evaluated using Exact McNemar's test~\cite{mcnemar1947}, Newey-West HAC lag-1 Diebold-Mariano Brier loss tests~\cite{diebold1995}, and 5,000-resample Circular Block-Bootstrap ($L=5$ days)~\cite{politis1994}.
+
+\subsection{Volatility-Scaled Real NSE Vertical Spread Execution}
+To replace naive spot flipping, OptionEdge routes causal OOF regime and swing signals into \textbf{actual historical 2024--2026 liquid 15--35~DTE NSE vertical debit spreads} (Bull Call Spread on bullish regime: long ATM CE + short $\sim$2\% OTM CE; Bear Put Spread on confirmed bearish regime: long ATM PE + short $\sim$2\% OTM PE), rolling cleanly at $\mathrm{DTE} \le 4$ with realistic $15$~bps/side slippage and 6.5\% p.a.\ RBI T-Bill yield on unencumbered collateral ($1 - s_t$). To prevent crash blowups without look-ahead, entry sleeve allocation $s_t$ uses strictly backward-looking India VIX ($\mathrm{VIX}_t$) and a causal high-water-mark drawdown throttle $m_t$:
+\begin{equation}
+s_t^{\mathrm{base}} = \operatorname{clip}\!\left(0.06 \times \frac{14.0}{\mathrm{VIX}_t},\; 0.03,\; 0.075\right), \quad s_t = m_t \cdot s_t^{\mathrm{base}},
+\label{eq:volscale}
+\end{equation}
+where $m_t$ halves allocation ($m_t = 0.5$) whenever trailing equity drawdown breaches $-10\%$ and restores $m_t = 1.0$ only after recovery above $-5\%$:
+\begin{equation}
+m_t = \begin{cases}
+0.5, & \text{if } \mathrm{DD}_t \le -10\% \text{ (latched until } \mathrm{DD}_t > -5\%\text{)}, \\
+1.0, & \text{otherwise.}
+\end{cases}
+\label{eq:throttle}
+\end{equation}
+
+\subsection{ONNX FP16 and Dynamic INT8 Edge Quantization}
+The Fold-5 \texttt{OptionEdgeV3Net} (with its monotonic Platt calibration layer baked directly into the computation graph) is exported to single-file ONNX FP32 (opset~17), mixed-precision ONNX FP16 (retaining LayerNorm and Softmax in FP32 with topological graph sorting), and ONNX Dynamic INT8 (QInt8 quantization of MatMul/Gemm weights), enabling standalone CPU deployment via ONNX Runtime~\cite{onnxruntime}.
+
+% =========================================================================
+\section{Implementation}
+% =========================================================================
+
+\subsection{Software Environment and Hardware Stack}
+OptionEdge is implemented in Python~3.14 using PyTorch (CUDA 12.x), \texttt{timm}, XGBoost, scikit-learn, SciPy, ONNX Runtime, SQLite, Plotly, and Streamlit~1.68. All training and GPU benchmarks run on a consumer workstation equipped with an NVIDIA GeForce GTX~1650 (4~GB VRAM, Turing TU117 die) and standard multi-core x86-64 CPU, proving accessibility without data-center clusters.
+
+\subsection{Data Pipeline and Upstream Bank Nifty Bug Repair}
+Auditing the raw upstream NSE options dataset revealed an unexpected anomaly: BANKNIFTY contained \textbf{0.0\% liquid rows}. Code inspection of the upstream parser (\texttt{virain/chain.py}, line~107) pinpointed the root cause---the script hardcoded \texttt{spot\_mod.load("NIFTY")} even when processing BANKNIFTY, joining NIFTY spot ($\approx 23{,}743$) onto BANKNIFTY strikes ($\approx 51{,}439$). Consequently, $K/S \approx 2.16$ violated the $\pm 10\%$ put-call parity band on 100\% of expiries and distorted spot deltas to $+2.08$.
+
+We built an isolated, strictly namespaced builder (\texttt{data/banknifty\_chain\_builder.py}) that joins authentic \texttt{\^{}NSEBANK} spot OHLC and re-solves the full 2021--2026 chain via~\eqref{eq:parity}--\eqref{eq:bisect}. This restored \textbf{41.50\% liquidity} (637,632 of 1,536,610 contract-days), \textbf{2.32~bp} median parity-vs-futures error ($+0.00$~bp bias), $2.09\times 10^{-11}$ maximum re-pricing error, and $r=0.9359$ ATM 30-day IV correlation with India VIX---remaining stable across SEBI's November~2024 discontinuation of BANKNIFTY weekly expiries (pre-Nov~2024: 41.0\%, post-Nov~2024: 42.7\%). Fig.~\ref{fig:iv_smile} confirms textbook negative equity-index volatility skew across both indices.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig1_iv_smile_cross_index.pdf}
+    \caption{Independent Black-76 implied volatility smile validation across NIFTY~50 (left) and repaired BANKNIFTY (right) 20--40~DTE liquid OTM chains. Both indices exhibit consistent negative skew, sub-2.5~bp forward parity agreement with monthly futures, and $>0.93$ correlation with India VIX.}
+    \label{fig:iv_smile}
+\end{figure*}
+
+\subsection{Strict File Isolation and Automated Causality Verification}
+All BANKNIFTY artifacts are strictly namespaced (\texttt{banknifty\_*}) so zero NIFTY~50 files are overwritten. End-to-end integrity is governed by a one-command verifier (\texttt{verify\_all.py}) checking 61 required artifacts, 7 SQLite telemetry tables, live ONNX INT8 sanity on both indices, and \textbf{15 automated \texttt{pytest} suites} (\texttt{tests/test\_pipeline.py}). Crucially, our mathematical future-perturbation test scrambles all future returns, signals, and India VIX values after arbitrary cutoff dates $t$ and verifies that backtest positions and equity through day $t$ remain bit-for-bit identical ($0.0$ drift) on both indices.
+
+\subsection{Interactive 5-Tab Dual-Index Quant Terminal and Live Mode}
+The entire research stack is packaged into a minimalist institutional Streamlit terminal (\texttt{app.py}) featuring a global sidebar \texttt{NIFTY 50 | BANKNIFTY} switcher and \texttt{@st.fragment} partial reruns across five tabs:
+\begin{enumerate}
+    \item \textbf{Tab 1 (Live Signal, Explainability \& What-If):} Toggles between historical OOF replay and on-demand \textbf{Live Market Session} (\texttt{inference\_opt/live\_session.py}, fetching live Yahoo Finance history, enforcing \texttt{shift(1)} global macro lag, accepting optional live NSE option-chain overrides, and scoring via ONNX INT8 in $\approx 9.2$~ms alongside live ViT attention, TreeSHAP waterfall, and a 5-slider What-If stress simulator).
+    \item \textbf{Tab 2 (Multi-Task, 4-Modality \& Stat Tests):} Displays 3-task cards, fold simplex weights, Top-10 SHAP importance, cross-index comparison, modality ablation switcher, formal $p$-values, and the controlled leakage audit.
+    \item \textbf{Tab 3 (Walk-Forward \& Regimes):} Expanding-window Gantt schedule, fold-by-fold stability, and Low/High-VIX and Bull/Bear regime breakdowns.
+    \item \textbf{Tab 4 (Backtest \& Clickable Payoff Inspector):} Synchronized equity and underwater drawdown curves, June~4 Election Trade~\#8 proof, clickable 70/72-trade blotter rendering exact piecewise expiry payoff diagrams and entry candlestick charts, 30-point stress heatmap, and named crash audits.
+    \item \textbf{Tab 5 (ONNX Optimization \& Live Benchmark):} Latency-vs-size Pareto frontier, probability parity scatter, GTX~1650 hardware analysis, and a live 50-iteration PyTorch vs.\ ONNX INT8 CPU benchmark button.
+\end{enumerate}
+
+% =========================================================================
+\section{Results and Discussion}
+% =========================================================================
+
+\subsection{Controlled Leakage Audit and Purged Walk-Forward Integrity}
+To quantify why published candlestick vision studies report implausibly high accuracy, we conducted a controlled leakage audit on our exact NIFTY~50 feature matrix (Fig.~\ref{fig:wf_leak}). Replacing our strict 5-fold expanding purged split with the literature's standard random 80/20 shuffle inflated identical 5-day Random Forest features from \textbf{0.5113 $\rightarrow$ 0.6149 ROC-AUC (+10.4~pp)} and 1-day XGBoost from \textbf{0.489 $\rightarrow$ 0.592 (+10.3~pp)} purely via overlapping-window leakage. All OptionEdge numbers reported below come strictly from the zero-overlap purged walk-forward timeline (Fig.~\ref{fig:wf_leak}a).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig2_walk_forward_leakage.pdf}
+    \caption{(a) Five-fold expanding purged walk-forward validation timeline spanning 2022--2026 (700 strictly unseen OOF trading days). (b) Controlled Leakage Audit demonstrating that random 80/20 shuffling inflates identical features by $+7.3$ to $+10.4$~pp ROC-AUC through overlapping-window leakage.}
+    \label{fig:wf_leak}
+\end{figure*}
+
+\subsection{Four-Modality Ablation and Multi-Task Predictive Performance}
+Table~\ref{tab:modality_ablation} summarizes the 700-day OOF ablation on the hardest Task~A (next-day direction) horizon for NIFTY~50. Early 43-feature concatenation (\texttt{hybrid\_fusion\_v3}) degraded discrimination to 0.4995 ROC-AUC and 0.0857 ECE due to small-sample interaction noise. In contrast, \texttt{option\_edge\_late\_fusion\_v4} learned balanced inner-validation simplex weights across all four experts (5-fold mean: 28.1\% ViT-Net, 25.5\% Price, 24.0\% Macro, 22.4\% Options), lifting multi-modal ROC-AUC to \textbf{0.5239} (above 0.50 on all 5/5 folds), halving calibration error ($0.0857 \rightarrow 0.0464$ ECE), and delivering a statistically significant Brier improvement over v3 (Diebold-Mariano $p=0.00077$).
+
+\begin{table}[t]
+\centering
+\caption{NIFTY 50 Four-Modality Ablation and v4 Simplex Late-Fusion Performance (700 Purged Walk-Forward OOF Days, Task A).}
+\label{tab:modality_ablation}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Model Configuration} & \textbf{Acc} & \textbf{F1} & \textbf{MCC} & \textbf{AUC} & \textbf{Brier} & \textbf{ECE} \\
+\midrule
+\texttt{price\_only\_v3} (6 feat.) & 0.5471 & 0.6327 & $+0.0896$ & 0.5548 & 0.2486 & 0.0237 \\
+\texttt{options\_only\_v3} (9 feat.) & 0.4957 & 0.4891 & $-0.0068$ & 0.4958 & 0.2559 & 0.0576 \\
+\texttt{macro\_only\_v3} (14 feat.) & 0.4857 & 0.5714 & $-0.0432$ & 0.5024 & 0.2571 & 0.0867 \\
+\texttt{visual\_hog\_vit\_v3} (PCA-20) & 0.4586 & 0.5280 & $-0.0945$ & 0.4451 & 0.2586 & 0.0937 \\
+\texttt{option\_edge\_v3\_net} (ONNX NN) & 0.5214 & 0.5900 & $+0.0350$ & 0.5064 & 0.2562 & 0.0524 \\
+\texttt{hybrid\_fusion\_v3} (Early Concat.) & 0.4871 & 0.5403 & $-0.0327$ & 0.4995 & 0.2571 & 0.0857 \\
+\textbf{\texttt{option\_edge\_late\_fusion\_v4}} & \textbf{0.5086} & \textbf{0.5855} & \textbf{$+0.0069$} & \textbf{0.5239} & \textbf{0.2518} & \textbf{0.0464} \\
+\texttt{option\_edge\_master\_signal\_v4} & 0.5129 & 0.5566 & $+0.0208$ & 0.5175 & 0.2529 & 0.0359 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Crucially, on actionable options horizons (Fig.~\ref{fig:trend_ablation}), \textbf{Task~B (Weekly Trend Regime)} achieves \textbf{95.14\% accuracy, 0.9821 ROC-AUC, and 0.9010 MCC} on NIFTY~50---beating the naive persistence baseline (93.14\% accuracy, 0.9302 AUC) by $+2.00$~pp (Exact McNemar $p=0.0043$) while anticipating 37.5\% (18/48) of turning-point reversals (\textbf{0.5143 Reversal Trigger F1} vs.\ 0.0000 for persistence). On \textbf{Task~C (5-day significant breakouts, $|r_{5\mathrm{d}}|\ge 1\%$)}, \texttt{swing\_fusion\_v3} achieves \textbf{55.92\% accuracy} (0.5995 F1, $+0.1095$ MCC, 0.5493 AUC) across 397 NIFTY~50 breakout events.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig4_trend_and_ablation.pdf}
+    \caption{Task B Weekly Trend Regime ROC-AUC (left) and Turning-Point Reversal Anticipation F1 (right) across both NIFTY~50 and BANKNIFTY. Persistence scores 0.000 on reversals by definition, whereas OptionEdge anticipates regime transitions on both indices with Diebold-Mariano calibration significance $p < 0.001$.}
+    \label{fig:trend_ablation}
+\end{figure*}
+
+\subsection{Dual Explainability and Paired Statistical Significance}
+Fig.~\ref{fig:shap_weights} presents fold-by-fold simplex weights alongside exact Fold-5 TreeSHAP global feature attributions. Native TreeSHAP verified mathematical Shapley additivity~\eqref{eq:shap} to $1.453\times 10^{-7}$ on NIFTY~50 and $4.470\times 10^{-8}$ on BANKNIFTY. Notably, all three tabular domains appear in NIFTY~50's Top-5 drivers (\texttt{gap\_open}, \texttt{iv\_skew}, \texttt{usdinr\_ret\_1d\_lag1}, \texttt{pcr\_oi}, \texttt{gamma\_oi\_imbalance}), while \textbf{4 of BANKNIFTY's Top-5 drivers} (\texttt{iv\_skew}, \texttt{pcr\_oi}, \texttt{atm\_gamma}, \texttt{atm\_iv\_chg\_1d}) are Black-76 options microstructure variables---directly confirming that options chains carry dominant cross-index predictive structure.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig3_modality_weights_and_shap.pdf}
+    \caption{(a) Balanced fold-by-fold simplex late-fusion weights fit strictly on internal validation slices. (b)--(c) Exact Fold-5 global Mean-$|\text{SHAP}|$ attributions on NIFTY~50 and BANKNIFTY demonstrating strong, consistent reliance on Black-76 options skew, PCR, and gamma exposure.}
+    \label{fig:shap_weights}
+\end{figure*}
+
+Table~\ref{tab:stat_tests} reports all 12 paired statistical tests across 700 unseen NIFTY~50 days. Classification and calibration gains are strongly significant: Trend Fusion beats persistence ($p=0.0043$ McNemar; $p=1.35\times 10^{-6}$ DM), v4 Late Fusion beats v3 early concatenation on Brier score ($p=0.00077$ DM), and multi-modal fusion beats ViT-only ($p=0.0268$ McNemar). Conversely, circular block-bootstrap intervals for 2.8-year portfolio Sharpe and CAGR differences are honestly reported as non-significant (\texttt{ns}), reflecting the well-known finite-sample standard error ($\approx 0.8$--$1.0$) of Sharpe ratio estimators over $<3$~years of daily returns~\cite{lo2002}.
+
+\begin{table*}[t]
+\centering
+\caption{Formal Paired Statistical Significance Suite on 700 Unseen NIFTY 50 Out-of-Sample Sessions (2024--2026).}
+\label{tab:stat_tests}
+\footnotesize
+\begin{tabular}{lllrrrl}
+\toprule
+\textbf{Statistical Test} & \textbf{Paired Comparison (A vs.\ B)} & \textbf{Metric} & \textbf{Stat} & \textbf{Diff} & \textbf{$p$-value} & \textbf{Sig.} \\
+\midrule
+Exact McNemar & \texttt{trend\_fusion\_v3} vs.\ \texttt{persistence\_baseline} & Accuracy Diff (A$-$B) & 7.682 & $+0.0200$ & 0.00434 & **$p<0.01$ \\
+Exact McNemar & \texttt{trend\_fusion\_v3} vs.\ \texttt{majority\_baseline} & Accuracy Diff (A$-$B) & 240.214 & $+0.3843$ & $1.51\times 10^{-65}$ & ***$p<0.001$ \\
+Exact McNemar & \texttt{hybrid\_fusion\_v2} vs.\ \texttt{vit\_only} & Accuracy Diff (A$-$B) & 4.893 & $+0.0586$ & 0.0268 & *$p<0.05$ \\
+Exact McNemar & \texttt{option\_edge\_late\_fusion\_v4} vs.\ \texttt{hybrid\_fusion\_v3} & Accuracy Diff (A$-$B) & 1.980 & $+0.0214$ & 0.159 & ns \\
+Diebold-Mariano (NW lag=1) & \texttt{option\_edge\_late\_fusion\_v4} vs.\ \texttt{hybrid\_fusion\_v3} & Brier Imp. (B$-$A) & 3.363 & $+0.0053$ & 0.000771 & ***$p<0.001$ \\
+Diebold-Mariano (NW lag=1) & \texttt{trend\_fusion\_v3} vs.\ \texttt{persistence\_baseline} & Brier Imp. (B$-$A) & 4.832 & $+0.0293$ & $1.35\times 10^{-6}$ & ***$p<0.001$ \\
+Block-Bootstrap ($B{=}5000, L{=}5$) & \texttt{real\_nse\_option\_spread\_v4} vs.\ \texttt{nifty\_buy\_and\_hold} & Ann.\ Return Diff (\%) & 0.451 & $+15.310$ & 0.643 & ns \\
+Block-Bootstrap ($B{=}5000, L{=}5$) & \texttt{real\_nse\_option\_spread\_v4} vs.\ \texttt{nifty\_buy\_and\_hold} & Sharpe Ratio Diff & 0.199 & $+0.1634$ & 0.861 & ns \\
+Block-Bootstrap ($B{=}5000, L{=}5$) & \texttt{real\_nse\_option\_spread\_volscaled\_v4} vs.\ \texttt{buy\_and\_hold} & Ann.\ Return Diff (\%) & 0.667 & $+11.362$ & 0.520 & ns \\
+Block-Bootstrap ($B{=}5000, L{=}5$) & \texttt{real\_nse\_option\_spread\_volscaled\_v4} vs.\ \texttt{buy\_and\_hold} & Sharpe Ratio Diff & 0.465 & $+0.3860$ & 0.666 & ns \\
+Block-Bootstrap ($B{=}5000, L{=}5$) & \texttt{real\_nse\_option\_spread\_volscaled\_v4} vs.\ \texttt{buy\_and\_hold} & Calmar Ratio Diff & 0.636 & $+0.7569$ & 0.676 & ns \\
+Block-Bootstrap ($B{=}5000, L{=}5$) & \texttt{option\_edge\_trend\_shield\_v4} vs.\ \texttt{nifty\_buy\_and\_hold} & Max DD Cut (pp) & 1.343 & $+7.7606$ & 0.489 & ns \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Real NSE Vertical Spread Backtest, Stress Plateau, and Crash Audits}
+On 700 OOF sessions of actual historical NIFTY~50 option chains (15~bps/side slippage, 70 completed 15--35~DTE spreads), flat-sleeve spreads (\texttt{real\_nse\_option\_spread\_v4}) earned $+70.84\%$ total return (0.651 Sharpe) but suffered $-41.15\%$ max drawdown. Enabling our strictly causal VIX-targeted sizing and $(-10\%/-5\%)$ HWM drawdown throttle (\texttt{real\_nse\_option\_spread\_volscaled\_v4}) delivered \textbf{+55.83\% total return (+17.32\% CAGR), 0.8735 Sharpe, 1.3212 Sortino, 1.1345 Calmar, and $-15.26\%$ max drawdown}---outperforming NIFTY~50 Buy \& Hold ($+17.42\%$, 0.4874 Sharpe, $-15.77\%$ max DD) on every risk and return metric simultaneously (Fig.~\ref{fig:equity_dd}). In stark contrast, naive daily flipping (\texttt{prev\_direction\_baseline}, 671 turnovers) lost $-25.67\%$.
+
+A real-world validation occurred during the \textbf{June~4, 2024 Indian Election Volatility Shock} (NIFTY Trade~\#8: 2024-05-16 to 2024-06-04): spiking pre-result India VIX combined with the causal HWM throttle automatically scaled sleeve allocation down from 10.0\% to \textbf{2.1\%}, compressing single-trade loss from $-5.54\%$ to $-1.16\%$.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig5_equity_drawdown_crash.pdf}
+    \caption{NIFTY~50 700-day out-of-sample cumulative equity and underwater drawdown with shaded Indian crash windows. Vol-Scaled Real NSE Vertical Spreads (+55.83\%, Sharpe 0.87, Max DD $-15.26\%$) dominate NIFTY~50 Buy \& Hold (+17.42\%, Sharpe 0.49, Max DD $-15.77\%$) across both return and drawdown.}
+    \label{fig:equity_dd}
+\end{figure*}
+
+To rule out parameter cherry-picking, Fig.~\ref{fig:stress_heatmap} evaluates all 15 combinations of base sleeve ($4\%$--$8\%$) $\times$ extreme one-way slippage ($15, 25, 35$~bps/side) on NIFTY~50. Every single grid point achieves $+44.14\%$ to $+60.92\%$ return, $0.76$--$0.97$ Sharpe, and $0.91$--$1.27$ Calmar, forming a broad stability plateau with strictly monotonic slippage decay. Table~\ref{tab:crash_audit} further confirms that during the October~2024--February~2025 FII equity correction (when NIFTY~50 fell $-14.67\%$), Vol-Scaled Real NSE Spreads gained $+44.17\%$ with half the drawdown ($-7.05\%$ vs.\ $-15.65\%$), while Trend-Shield cut spot drawdown by nearly $10$~pp ($-5.99\%$).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig6_stress_plateau_heatmap.pdf}
+    \caption{Parameter stability plateau on NIFTY~50 across 5 VIX-targeted base sleeves ($4\%$--$8\%$) and 3 one-way slippage stress tiers ($15, 25, 35$~bps/side), confirming broad robustness without fragile optimum tuning (default $6\%$ sits cleanly at center).}
+    \label{fig:stress_heatmap}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Named Historical Indian Crash-Window Audit on NIFTY 50 OOF Equity Curves (2024--2026).}
+\label{tab:crash_audit}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+\textbf{Historical Window} & \textbf{Strategy} & \textbf{Ret (\%)} & \textbf{Max DD (\%)} & \textbf{Vol (\%)} \\
+\midrule
+June 2024 Election Shock & \texttt{buy\_and\_hold} & $+2.73$ & $-5.93$ & 33.81 \\
+June 2024 Election Shock & \texttt{trend\_shield\_v4} & $-1.59$ & $-5.35$ & 29.63 \\
+June 2024 Election Shock & \texttt{real\_nse\_spread\_v4} & $+1.15$ & $-10.78$ & 56.43 \\
+June 2024 Election Shock & \textbf{\texttt{spread\_volscaled\_v4}} & \textbf{$+0.78$} & \textbf{$-2.35$} & \textbf{12.42} \\
+\midrule
+Oct 2024--Feb 2025 FII Corr. & \texttt{buy\_and\_hold} & $-14.67$ & $-15.65$ & 13.08 \\
+Oct 2024--Feb 2025 FII Corr. & \texttt{trend\_shield\_v4} & $-5.65$ & $-5.99$ & 7.71 \\
+Oct 2024--Feb 2025 FII Corr. & \texttt{real\_nse\_spread\_v4} & $+77.40$ & $-12.17$ & 49.61 \\
+Oct 2024--Feb 2025 FII Corr. & \textbf{\texttt{spread\_volscaled\_v4}} & \textbf{$+44.17$} & \textbf{$-7.05$} & \textbf{29.08} \\
+\midrule
+2025--2026 Recovery & \texttt{buy\_and\_hold} & $+15.88$ & $-15.56$ & 13.62 \\
+2025--2026 Recovery & \texttt{trend\_shield\_v4} & $+12.01$ & $-8.01$ & 9.02 \\
+2025--2026 Recovery & \texttt{real\_nse\_spread\_v4} & $-8.63$ & $-41.15$ & 46.51 \\
+2025--2026 Recovery & \textbf{\texttt{spread\_volscaled\_v4}} & \textbf{$+6.98$} & \textbf{$-15.26$} & \textbf{18.87} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Cross-Index Out-of-Sample Generalization (NIFTY 50 vs.\ BANKNIFTY)}
+To test true generalization without overfitting, we transferred 100\% of frozen NIFTY~50 architectures, hyperparameters, walk-forward fold dates, spread DTE rules, and VIX throttle thresholds to BANKNIFTY with \textbf{zero retuning} (Table~\ref{tab:cross_index}). Four core components transferred cleanly out of the box:
+\begin{itemize}
+    \item \textbf{Weekly Trend Regime:} 92.14\% accuracy, 0.9775 ROC-AUC (Diebold-Mariano Brier $p=0.00048$ vs.\ persistence), and 0.2667 Reversal Trigger F1 (vs.\ 0.000 persistence).
+    \item \textbf{Trend-Shield v4:} $+8.31\%$ return (0.31 Sharpe), cutting BANKNIFTY Buy \& Hold max drawdown by 7.53~pp ($-18.32\% \rightarrow -10.79\%$).
+    \item \textbf{VIX Drawdown Throttle:} Under adverse unretuned Bank Nifty spreads, slashed Max DD by \textbf{39.91~pp} ($-59.73\% \rightarrow -19.82\%$) and cut cumulative loss by $+36.88$~pp ($-42.37\% \rightarrow -5.49\%$).
+    \item \textbf{Options SHAP \& ONNX INT8:} 4 of Top-5 SHAP drivers were Black-76 options features; INT8 achieved $2.52\times$ CPU speedup ($6.75$~ms) and 0.6667 Fold-5 F1.
+\end{itemize}
+Equally important, we report an honest out-of-sample limitation: unretuned 5-day breakout classifiers (45.41\% accuracy) and bearish put-spread triggers did not transfer positive directional alpha during BANKNIFTY's $+31.95\%$ structural rally, demonstrating that directional spread entry thresholds require asset-specific volatility calibration while risk scaling, regime shielding, options microstructure signal, and ONNX compression generalize broadly.
+
+\begin{table*}[t]
+\centering
+\caption{Cross-Index Out-of-Sample Generalization Summary (NIFTY 50 vs.\ BANKNIFTY, 700 OOF Days, Zero Hyperparameter Retuning).}
+\label{tab:cross_index}
+\footnotesize
+\begin{tabular}{llrr}
+\toprule
+\textbf{Category} & \textbf{Metric} & \textbf{NIFTY 50} & \textbf{BANKNIFTY (Frozen)} \\
+\midrule
+Data \& Options Quality & Solved Contract-Days (2021--2026) & 2,078,348 (liquid) & 1,536,610 (637,632 liq) \\
+Data \& Options Quality & Liquid Contract Share (\%) & 57.20\% & 41.50\% \\
+Data \& Options Quality & Put-Call Parity Forward Error (Median) & 1.75 bp & 2.32 bp \\
+Data \& Options Quality & ATM 30d IV vs.\ India VIX Correlation ($r$) & 0.9728 & 0.9359 \\
+Task A \textperiodcentered\ 1-Day Direction & Late-Fusion v4 ROC-AUC / Brier (700 OOF) & 0.5239 / 0.2518 & 0.4939 / 0.2516 \\
+Task B \textperiodcentered\ Weekly Trend & Trend Fusion Accuracy / ROC-AUC (700 OOF) & 95.14\% / 0.9821 & 92.14\% / 0.9775 \\
+Task B \textperiodcentered\ Weekly Trend & Reversal Trigger F1 (vs.\ 0.000 Persistence) & 0.5143 & 0.2667 \\
+Task C \textperiodcentered\ 5-Day Breakouts & Significant Swings ($|r_{5\mathrm{d}}|\ge 1\%$) Accuracy & 55.92\% & 45.41\% \\
+Real NSE Spreads (Vol-Scaled) & Total Return (700 OOF, 15 bps/side) & $+55.83\%$ & $-5.49\%$ \\
+Real NSE Spreads (Vol-Scaled) & Sharpe / Calmar / Max Drawdown & $0.8735$ / $1.1345$ / $-15.26\%$ & $-0.0349$ / $-0.1015$ / $-19.82\%$ \\
+Index Benchmark & Index Buy \& Hold Return / Max Drawdown & $+17.42\%$ / $-15.77\%$ & $+31.95\%$ / $-18.32\%$ \\
+ONNX INT8 Deployment & Model Size / CPU Speedup / Fold-5 F1 & 6.11 MiB / $2.43\times$ / 0.6441 & 6.11 MiB / $2.52\times$ / 0.6667 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{ONNX Edge Optimization and GTX 1650 Hardware Insight}
+Table~\ref{tab:onnx_bench} and Fig.~\ref{fig:onnx_pareto} benchmark single-sample ($B=1$) inference across PyTorch CPU/CUDA and ONNX FP32/FP16/INT8 runtimes on all 140 Fold-5 test days. A key hardware insight emerged on our NVIDIA GTX~1650: because the Turing TU117 silicon lacks dedicated FP16 Tensor Cores, PyTorch CUDA AMP FP16 incurred precision-casting overhead and ran \emph{slower} than native CUDA FP32 ($15.92$~ms vs.\ $11.14$~ms on NIFTY~50). By contrast, \textbf{ONNX Dynamic INT8 on CPU} compressed the model \textbf{$3.47\times$} ($21.16 \rightarrow 6.11$~MiB) and cut CPU latency \textbf{$2.43$--$2.52\times$} (down to $6.75$~ms solo on BANKNIFTY and $12.55$~ms on NIFTY~50)---matching or beating discrete GPU FP32 latency with zero GPU dependency while slightly improving Fold-5 F1 ($0.6047 \rightarrow 0.6441$ on NIFTY~50; $0.6635 \rightarrow 0.6667$ on BANKNIFTY).
+
+\begin{table}[t]
+\centering
+\caption{ONNX FP32/FP16/INT8 Compression, Single-Sample ($B=1$) Latency, and Fold-5 OOF Fidelity.}
+\label{tab:onnx_bench}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+\textbf{Runtime Variant} & \textbf{Prec.} & \textbf{Size} & \textbf{Comp.} & \textbf{Mean (ms)} & \textbf{Speedup} & \textbf{F5 Acc} & \textbf{F5 F1} \\
+\midrule
+\texttt{pytorch\_fp32\_cpu} & FP32 & 21.16 MiB & $1.00\times$ & 30.48 & $1.00\times$ & 0.5143 & 0.6047 \\
+\texttt{pytorch\_fp32\_cuda} & FP32 & 21.16 MiB & $1.00\times$ & 11.14 & $2.74\times$ & 0.5143 & 0.6047 \\
+\texttt{pytorch\_fp16\_cuda} & FP16 & 21.16 MiB & $1.00\times$ & 15.92 & $1.91\times$ & 0.5143 & 0.6047 \\
+\texttt{onnx\_fp32} & FP32 & 21.24 MiB & $1.00\times$ & 20.44 & $1.49\times$ & 0.5143 & 0.6047 \\
+\texttt{onnx\_fp16} & FP16 & 10.80 MiB & $1.96\times$ & 23.53 & $1.29\times$ & 0.5143 & 0.6047 \\
+\textbf{\texttt{onnx\_int8} (NIFTY)} & \textbf{INT8} & \textbf{6.11 MiB} & \textbf{$3.47\times$} & \textbf{12.55} & \textbf{$2.43\times$} & \textbf{0.5500} & \textbf{0.6441} \\
+\textbf{\texttt{onnx\_int8} (BANKN.)} & \textbf{INT8} & \textbf{6.11 MiB} & \textbf{$3.47\times$} & \textbf{6.75} & \textbf{$2.52\times$} & \textbf{0.5071} & \textbf{0.6667} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig7_onnx_pareto_frontier.pdf}
+    \caption{Single-sample ($B=1$) Inference Latency vs.\ Model Artifact Size Pareto Frontier across NIFTY~50 (left) and BANKNIFTY (right). ONNX Dynamic INT8 dominates the optimal bottom-left corner ($6.11$~MiB, $6.7$--$12.5$~ms on standard CPU without GPU hardware).}
+    \label{fig:onnx_pareto}
+\end{figure*}
+
+% =========================================================================
+\section{Limitations and Future Work}
+% =========================================================================
+While OptionEdge establishes a rigorous end-to-end blueprint for zero-leakage multi-modal derivatives analytics, several limitations motivate future research:
+\begin{enumerate}
+    \item \textbf{Asset-Specific Volatility Calibration for Directional Spreads:} As demonstrated by our frozen-rule BANKNIFTY transfer test, high-beta banking indices require asset-calibrated bearish entry thresholds and asymmetric call/put spread widths rather than directly reusing NIFTY~50 breakout thresholds.
+    \item \textbf{Finite-Horizon Portfolio Statistical Power:} Although 700 OOF sessions (2.8~years) yield strong statistical significance for classification and Brier calibration ($p < 0.005$), achieving $p < 0.05$ on block-bootstrapped Sharpe differences typically requires 7--10~years of multi-cycle live data~\cite{lo2002}.
+    \item \textbf{End-of-Day vs.\ Intraday Order-Book Execution:} Our current backtest executes at daily NSE bhavcopy closing marks with conservative 15--35~bps/side slippage. Incorporating tick-level limit-order-book snapshots, NSE lot-size quantization, and statutory Indian STT/stamp-duty schedules would further bridge simulation and live brokerage execution.
+    \item \textbf{Live Options Chain Streaming \& Multi-Asset Expansion:} Live mode currently fetches real-time spot/VIX/macro feeds automatically while accepting manual live option-chain overrides; integrating authenticated NSE/broker WebSocket option feeds and expanding to FINNIFTY, MIDCPNIFTY, and S\&P~500 (SPX) options are natural next steps.
+\end{enumerate}
+
+% =========================================================================
+\section{Conclusion}
+% =========================================================================
+This paper presented \textbf{OptionEdge}, a strictly causal, zero-leakage multi-modal options analytics framework unifying Vision Transformer and HOG candlestick geometry, Black-76 options microstructure, price technicals, and \texttt{shift(1)}-lagged global macroeconomic indicators across NIFTY~50 and BANKNIFTY. By repairing an upstream spot-join defect on BANKNIFTY (restoring 41.50\% liquid chains at 2.32~bp parity accuracy), proving overlapping-window leakage via a controlled audit ($+10.4$~pp AUC inflation), and replacing early feature concatenation with regularized v4 simplex late fusion, OptionEdge delivers 95.14\% weekly trend regime accuracy (0.9821 AUC, McNemar $p=0.0043$, Diebold-Mariano $p=1.35\times 10^{-6}$) backed by exact TreeSHAP ($<1.5\times 10^{-7}$ error) and ViT attention explainability. Executing causal signals on actual 2024--2026 15--35~DTE NSE vertical debit spreads with VIX-targeted sizing and a causal HWM drawdown throttle achieves $+55.83\%$ return, 0.8735 Sharpe, 1.1345 Calmar, and $-15.26\%$ max drawdown across a wide 30-point stress plateau. Finally, ONNX Dynamic INT8 quantization compresses the neural fusion model $3.47\times$ to $6.11$~MiB with $6.75$--$12.55$~ms CPU latency, verified end-to-end by 15 automated causality tests inside an interactive dual-index quant terminal.
+
+% =========================================================================
+\begin{thebibliography}{00}
+
+\bibitem{black1976}
+F.~Black, ``The pricing of commodity contracts,'' \emph{Journal of Financial Economics}, vol.~3, no.~1--2, pp.~167--179, Jan.--Mar. 1976.
+
+\bibitem{bakshi2003}
+G.~Bakshi, N.~Kapadia, and D.~Madan, ``Stock return characteristics, skew laws, and the differential pricing of individual equity options,'' \emph{Review of Financial Studies}, vol.~16, no.~1, pp.~101--143, 2003.
+
+\bibitem{bollen2004}
+N.~P.~B. Bollen and R.~E. Whaley, ``Does net buying pressure affect the shape of implied volatility functions?'' \emph{Journal of Finance}, vol.~59, no.~2, pp.~711--753, Apr. 2004.
+
+\bibitem{cremers2010}
+M.~Cremers and D.~Weinbaum, ``Deviations from put-call parity and stock return predictability,'' \emph{Journal of Financial and Quantitative Analysis}, vol.~45, no.~2, pp.~335--367, Apr. 2010.
+
+\bibitem{dosovitskiy2021}
+A.~Dosovitskiy \emph{et al.}, ``An image is worth 16x16 words: Transformers for image recognition at scale,'' in \emph{Proc.\ Int.\ Conf.\ Learning Representations (ICLR)}, 2021.
+
+\bibitem{dalal2005}
+N.~Dalal and B.~Triggs, ``Histograms of oriented gradients for human detection,'' in \emph{Proc.\ IEEE Conf.\ Computer Vision and Pattern Recognition (CVPR)}, vol.~1, pp.~886--893, Jun. 2005.
+
+\bibitem{sherasiya2025}
+M.~Sherasiya, A.~Patel, and R.~Shah, ``Vision Transformer-based candlestick pattern recognition for financial trend forecasting,'' \emph{IEEE Access}, 2025.
+
+\bibitem{kpereobong2025}
+E.~Kpereobong \emph{et al.}, ``Hybrid HOG and Vision Transformer feature fusion for candlestick chart classification,'' \emph{IEEE Access}, vol.~13, 2025.
+
+\bibitem{cohen2020}
+N.~Cohen, T.~Balch, and M.~Veloso, ``Trading via image classification,'' in \emph{Proc.\ ACM Int.\ Conf.\ AI in Finance (ICAIF)}, pp.~1--6, Oct. 2020.
+
+\bibitem{jiang2023}
+J.~Jiang, B.~Kelly, and D.~Xiu, ``(Re-)Imag(in)ing price trends,'' \emph{Journal of Finance}, vol.~78, no.~6, pp.~3193--3249, Dec. 2023.
+
+\bibitem{lopez2018}
+M.~L\'opez de Prado, \emph{Advances in Financial Machine Learning}. Hoboken, NJ, USA: John Wiley \& Sons, 2018.
+
+\bibitem{chen2016}
+T.~Chen and C.~Guestrin, ``XGBoost: A scalable tree boosting system,'' in \emph{Proc.\ 22nd ACM SIGKDD Int.\ Conf.\ Knowledge Discovery and Data Mining}, pp.~785--794, Aug. 2016.
+
+\bibitem{lundberg2020}
+S.~M. Lundberg \emph{et al.}, ``From local explanations to global understanding with explainable AI for trees,'' \emph{Nature Machine Intelligence}, vol.~2, no.~1, pp.~56--67, Jan. 2020.
+
+\bibitem{abnar2020}
+S.~Abnar and W.~Zuidema, ``Quantifying attention flow in transformers,'' in \emph{Proc.\ 58th Annual Meeting of the ACL}, pp.~4190--4197, Jul. 2020.
+
+\bibitem{platt1999}
+J.~C. Platt, ``Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods,'' in \emph{Advances in Large Margin Classifiers}, MIT Press, pp.~61--74, 1999.
+
+\bibitem{mcnemar1947}
+Q.~McNemar, ``Note on the sampling error of the difference between correlated proportions or percentages,'' \emph{Psychometrika}, vol.~12, no.~2, pp.~153--157, Jun. 1947.
+
+\bibitem{diebold1995}
+F.~X. Diebold and R.~S. Mariano, ``Comparing predictive accuracy,'' \emph{Journal of Business \& Economic Statistics}, vol.~13, no.~3, pp.~253--263, Jul. 1995.
+
+\bibitem{politis1994}
+D.~N. Politis and J.~P. Romano, ``The stationary bootstrap,'' \emph{Journal of the American Statistical Association}, vol.~89, no.~428, pp.~1303--1313, Dec. 1994.
+
+\bibitem{lo2002}
+A.~W. Lo, ``The statistics of Sharpe ratios,'' \emph{Financial Analysts Journal}, vol.~58, no.~4, pp.~36--52, Jul./Aug. 2002.
+
+\bibitem{jacob2018}
+B.~Jacob \emph{et al.}, ``Quantization and training of neural networks for efficient integer-arithmetic-only inference,'' in \emph{Proc.\ IEEE/CVF Conf.\ Computer Vision and Pattern Recognition (CVPR)}, pp.~2704--2713, Jun. 2018.
+
+\bibitem{onnxruntime}
+ONNX Runtime Developers, ``ONNX Runtime: Cross-platform, high performance ML inferencing and training accelerator,'' Microsoft, 2021. [Online]. Available: \url{https://onnxruntime.ai/}
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,109 @@
+{
+  "feature_cols": [
+    "vix_close",
+    "pcr_oi",
+    "pcr_vol",
+    "atm_iv",
+    "otm_put_iv",
+    "otm_call_iv",
+    "iv_skew",
+    "iv_term_structure",
+    "atm_delta_ce",
+    "atm_gamma",
+    "atm_vega",
+    "atm_theta",
+    "atm_vanna",
+    "ret_1d",
+    "ret_3d",
+    "ret_5d",
+    "ret_10d",
+    "log_ret_1d",
+    "intraday_range",
+    "candle_body",
+    "gap_open",
+    "rsi_14",
+    "macd",
+    "macd_signal",
+    "macd_hist",
+    "ema_10_ratio",
+    "ema_20_ratio",
+    "sma_20_ratio",
+    "bb_pos_20",
+    "atr_14_pct",
+    "realized_vol_10d",
+    "realized_vol_20d",
+    "iv_rv_spread",
+    "vix_chg_1d",
+    "vix_sma10_ratio",
+    "pcr_oi_chg_1d",
+    "pcr_oi_z20",
+    "oi_net_change_ratio",
+    "iv_skew_chg_1d",
+    "atm_iv_chg_1d",
+    "gamma_oi_imbalance"
+  ],
+  "price_cols": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "raw_flow_cols": [
+    "total_oi_ce",
+    "total_oi_pe",
+    "total_vol_ce",
+    "total_vol_pe",
+    "oi_change_ce",
+    "oi_change_pe"
+  ],
+  "regime_cols": [
+    "regime_vol",
+    "regime_trend"
+  ],
+  "forward_return_cols": [
+    "fwd_ret_1d",
+    "fwd_ret_3d",
+    "fwd_ret_5d"
+  ],
+  "target_cols": [
+    "target_1d",
+    "target_3d",
+    "target_5d"
+  ],
+  "meta_cols": [
+    "date",
+    "chart_path"
+  ],
+  "min_chart_history": 30,
+  "row_count": 1190,
+  "date_start": "2022-01-19",
+  "date_end": "2026-11-25",
+  "macro_cols": [
+    "bn_ret_1d",
+    "bn_ret_5d",
+    "bn_nifty_rs_5d",
+    "bn_nifty_ratio_z20",
+    "sp500_ret_1d_lag1",
+    "sp500_ret_5d_lag1",
+    "nasdaq_ret_1d_lag1",
+    "us_vix_lag1",
+    "us_vix_chg_1d_lag1",
+    "india_us_vix_spread",
+    "usdinr_ret_1d_lag1",
+    "usdinr_ret_5d_lag1",
+    "brent_ret_5d_lag1",
+    "us10y_chg_5d_lag1"
+  ],
+  "trend_context_cols": [
+    "ema_5_15_spread",
+    "prev_trend_state"
+  ],
+  "v3_target_cols": [
+    "target_1d",
+    "target_3d",
+    "target_5d",
+    "target_trend_next",
+    "target_swing_3d_dir"
+  ]
+}
