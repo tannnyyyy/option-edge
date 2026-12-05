@@ -335,43 +335,53 @@ def build_html() -> str:
 <style>
   @page {{
     size: A4 portrait;
-    margin: 22mm 18mm 20mm 18mm;
+    margin: 20mm 18mm 18mm 18mm;
     @top-left {{
       content: "OptionEdge | Sponsored Project Proof of Work";
       font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif;
-      font-size: 8.2pt;
+      font-size: 8.0pt;
       color: #4B5563;
       border-bottom: 0.75pt solid #D1D5DB;
-      padding-bottom: 5pt;
-      margin-bottom: 6pt;
-      width: 100%;
+      padding-bottom: 4pt;
+      margin-bottom: 5pt;
+      white-space: nowrap;
+    }}
+    @top-center {{
+      content: "";
+      border-bottom: 0.75pt solid #D1D5DB;
+      padding-bottom: 4pt;
+      margin-bottom: 5pt;
     }}
     @top-right {{
       content: "Group {META['group_no']}";
       font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif;
-      font-size: 8.2pt;
+      font-size: 8.0pt;
       font-weight: 600;
       color: #14284B;
       border-bottom: 0.75pt solid #D1D5DB;
-      padding-bottom: 5pt;
-      margin-bottom: 6pt;
+      padding-bottom: 4pt;
+      margin-bottom: 5pt;
+      white-space: nowrap;
     }}
     @bottom-right {{
       content: "Page " counter(page);
       font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif;
-      font-size: 8.2pt;
+      font-size: 8.0pt;
       color: #4B5563;
+      white-space: nowrap;
     }}
     @bottom-left {{
       content: "VIT Pune · Dept. of AI & DS · {META['academic_year']}";
       font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif;
       font-size: 7.8pt;
       color: #6B7280;
+      white-space: nowrap;
     }}
   }}
   @page :first {{
     margin: 18mm 18mm 18mm 18mm;
     @top-left {{ content: none; border: none; }}
+    @top-center {{ content: none; border: none; }}
     @top-right {{ content: none; border: none; }}
     @bottom-left {{ content: none; }}
     @bottom-right {{ content: none; }}
@@ -379,8 +389,8 @@ def build_html() -> str:
   * {{ box-sizing: border-box; }}
   body {{
     font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif;
-    font-size: 9.6pt;
-    line-height: 1.48;
+    font-size: 9.2pt;
+    line-height: 1.42;
     color: #1F2937;
     margin: 0;
     padding: 0;
@@ -521,24 +531,24 @@ def build_html() -> str:
   table.doc-tbl {{
     width: 100%;
     border-collapse: collapse;
-    margin: 6pt 0 11pt 0;
-    font-size: 8.6pt;
-    line-height: 1.35;
+    margin: 5pt 0 9pt 0;
+    font-size: 8.2pt;
+    line-height: 1.30;
     break-inside: avoid;
   }}
   table.doc-tbl.allow-break {{ break-inside: auto; }}
   table.doc-tbl.allow-break tr {{ break-inside: avoid; }}
-  table.doc-tbl.compact {{ font-size: 7.9pt; }}
+  table.doc-tbl.compact {{ font-size: 7.6pt; line-height: 1.26; }}
   table.doc-tbl thead th {{
     background: #14284B;
     color: #FFFFFF;
     font-weight: 600;
     text-align: left;
-    padding: 5.5pt 6.5pt;
+    padding: 4.5pt 5.5pt;
     border: 0.6pt solid #14284B;
   }}
   table.doc-tbl td {{
-    padding: 5pt 6.5pt;
+    padding: 3.8pt 5.5pt;
     border: 0.6pt solid #D1D5DB;
     vertical-align: top;
   }}
@@ -602,43 +612,43 @@ def build_html() -> str:
 
   /* Figures & Placeholders */
   .fig-box {{
-    margin: 8pt 0 12pt 0;
+    margin: 6pt 0 9pt 0;
     text-align: center;
     break-inside: avoid;
   }}
   .fig-box img {{
     max-width: 100%;
-    max-height: 128mm;
+    max-height: 106mm;
     width: auto;
     height: auto;
     border: 0.75pt solid #D1D5DB;
     border-radius: 4pt;
-    padding: 4pt;
+    padding: 3.5pt;
     background: #FFFFFF;
   }}
   .fig-box.tall-fig img {{
-    max-height: 162mm;
+    max-height: 120mm;
   }}
   .fig-box.full-letter img {{
     max-height: 222mm;
   }}
   .fig-cap {{
-    font-size: 8.2pt;
+    font-size: 8.0pt;
     color: #4B5563;
-    margin-top: 4pt;
+    margin-top: 3pt;
     text-align: left;
-    line-height: 1.35;
+    line-height: 1.32;
   }}
   .placeholder-box {{
     border: 1.5pt dashed #9CA3AF;
     background: #F9FAFB;
     border-radius: 6pt;
-    min-height: 66mm;
+    min-height: 54mm;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 14pt;
+    padding: 12pt;
     text-align: center;
   }}
   .placeholder-box.tall-placeholder {{
@@ -1028,7 +1038,6 @@ def build_html() -> str:
   </tbody>
 </table>
 
-<div class="page-break"></div>
 <h2>6.4 Data Pipeline and Local Black-76 Options Math</h2>
 <p>Standard Black-Scholes option pricing requires assuming an unobservable continuous dividend yield on spot index levels. OptionEdge instead implements the institutional <b>Black-76 futures/forward pricing model</b>. For every trading date <code>t</code> and expiry <code>T</code>, near-ATM liquid call-put pairs (<code>|K/S − 1| ≤ 10%</code>, <code>contracts &gt; 0</code>) recover the exact market-implied expiry forward price via median put-call parity: <code>F = median(K + e<sup>rτ</sup>(C(K) − P(K)))</code> with <code>r = 6.5%</code> (RBI T-Bill benchmark). Implied volatility is then inverted via vectorized <b>64-step bisection</b> on <code>[1e-4, 5.0]</code> (eliminating Newton-Raphson divergence on deep OTM strikes where vega approaches zero), yielding analytical spot-adjusted Greeks (<code>delta_s</code>, <code>gamma_s</code>, <code>vega</code>, <code>theta</code>, <code>rho</code>, <code>vanna</code>, <code>vomma</code>).</p>
 
@@ -1056,7 +1065,6 @@ def build_html() -> str:
   <div class="fig-cap"><b>Figure 6.2:</b> Independent Black-76 validation across NIFTY 50 (left) and repaired BANKNIFTY (right) 20–40 DTE liquid OTM chains. Both indices exhibit textbook equity-index negative skew, sub-2.5 bp forward parity agreement, and &gt;0.93 correlation with India VIX.</div>
 </div>
 
-<div class="page-break"></div>
 <h2>6.5 Zero-Leakage Purged Walk-Forward Validation</h2>
 <p>Every model in OptionEdge is evaluated across <b>5 expanding chronological walk-forward folds</b> stored immutably in <code>results/walk_forward_splits.json</code>, yielding exactly <b>700 strictly unseen out-of-sample test sessions</b> (<code>2024-01-16</code> to <code>2026-11-25</code>, 140 test days per fold). Inside every fold, strict temporal isolation is enforced: (i) feature scalers, PCA projections, and training-only denoising (<code>|ret| ≥ 0.20%</code>) fit strictly on <code>fit_idx</code>; (ii) early stopping, monotonic Platt calibration, and v4 simplex ensemble weights fit strictly on chronological internal <code>val_idx</code>; and (iii) a strict <b>purge gap</b> (<code>1 day</code> for 1d/trend targets, <code>5 days</code> for 5d breakout targets) separates train/val from <code>test_idx</code>.</p>
 
@@ -1118,7 +1126,6 @@ def build_html() -> str:
   <div class="fig-cap"><b>Figure 7.1:</b> Task B Weekly Trend Regime ROC-AUC (left) and Turning-Point Reversal Anticipation F1 (right) across NIFTY 50 and BANKNIFTY. Persistence scores 0.000 on reversals by definition, whereas OptionEdge anticipates regime transitions on both indices with Diebold-Mariano calibration significance p &lt; 0.001.</div>
 </div>
 
-<div class="page-break"></div>
 <h2>7.2 Four-Modality Ablation, Feature Importance &amp; Statistical Significance</h2>
 <p>Table 7.2 evaluates single-modality experts against early concatenation (<code>hybrid_fusion_v3</code>) and <b>v4 Simplex Late Fusion</b> on the hardest Task A (next-day direction) horizon. Concatenating 43 features directly overfit small-sample noise (<code>0.4995</code> AUC, <code>0.0857</code> ECE). Regularized v4 Simplex Late Fusion lifted multi-modal ROC-AUC to <b>0.5239</b> (above 0.50 across all 5/5 folds), halved calibration error (<code>0.0857 → 0.0464</code> ECE), and delivered a statistically significant Brier improvement over v3 (Diebold-Mariano <code>p = 0.000771 ***</code>).</p>
 
@@ -1174,7 +1181,6 @@ def build_html() -> str:
   </ul>
 </div>
 
-<div class="page-break"></div>
 <h3>Named Historical Indian Crash-Window Audit (NIFTY 50 &amp; BANKNIFTY)</h3>
 <table class="doc-tbl compact">
   <thead>
